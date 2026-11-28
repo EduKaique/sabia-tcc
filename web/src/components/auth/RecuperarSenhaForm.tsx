@@ -4,8 +4,12 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
 import Link from 'next/link'
+import { cn } from '@/lib/utils'
+import { fredoka } from '@/lib/fontesHome'
+import { alertaErro, botaoPrincipal, botaoSecundario, campo } from '@/lib/estilos'
+import { CampoFormulario } from '@/components/aluno/primeiro-acesso/CampoFormulario'
 import { esqueciSenha } from '@/services/recuperacaoSenha'
 
 const recuperarSenhaSchema = z.object({
@@ -16,9 +20,6 @@ const recuperarSenhaSchema = z.object({
 })
 
 type RecuperarSenhaFormData = z.infer<typeof recuperarSenhaSchema>
-
-const inputBase =
-  'w-full rounded-lg border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30'
 
 export function RecuperarSenhaForm() {
   const {
@@ -33,58 +34,67 @@ export function RecuperarSenhaForm() {
 
   if (isSuccess) {
     return (
-      <div className="rounded-md bg-primary/10 p-3 text-sm text-foreground">
-        {data.mensagem}
+      <div className="flex flex-col gap-5">
+        <div
+          role="status"
+          className="rounded-2xl bg-sabia-azul-claro px-4 py-3 text-base font-semibold text-tinta"
+        >
+          {data.mensagem}
+        </div>
+        <Link href="/" className={cn(botaoSecundario, 'self-center')}>
+          <ArrowLeft size={18} aria-hidden="true" />
+          Voltar para o login
+        </Link>
       </div>
     )
   }
 
   return (
-    <form onSubmit={handleSubmit((data) => mutate(data))} noValidate>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="email" className="font-heading text-sm font-medium text-foreground">
-          E-mail
-        </label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          placeholder="seu@email.com"
-          {...register('email')}
-          className={`${inputBase} ${errors.email ? 'border-destructive' : 'border-border'}`}
-        />
-        {errors.email && (
-          <p className="text-sm text-destructive">{errors.email.message}</p>
+    <form
+      onSubmit={handleSubmit((data) => mutate(data))}
+      noValidate
+      className="flex flex-col gap-5 text-left"
+    >
+      <CampoFormulario id="email" label="E-mail" erro={errors.email?.message}>
+        {(a11y) => (
+          <input
+            {...a11y}
+            type="email"
+            autoComplete="email"
+            placeholder="seu@email.com"
+            className={campo}
+            {...register('email')}
+          />
+        )}
+      </CampoFormulario>
+
+      <div role="alert" className="outline-none">
+        {isError && (
+          <div className={alertaErro}>Não foi possível enviar o e-mail agora. Tente novamente.</div>
         )}
       </div>
 
-      {isError && (
-        <div className="mt-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-          Não foi possível enviar o e-mail agora. Tente novamente.
-        </div>
-      )}
-
-      <div className="mt-3 text-right">
-        <Link href="/" className="text-sm text-primary hover:underline">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Link href="/" className={botaoSecundario}>
+          <ArrowLeft size={18} aria-hidden="true" />
           Voltar para o login
         </Link>
+        <button
+          type="submit"
+          disabled={isPending}
+          aria-busy={isPending}
+          className={cn(botaoPrincipal, fredoka.className, 'sm:min-w-44')}
+        >
+          {isPending ? (
+            <>
+              <Loader2 size={20} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              Enviando...
+            </>
+          ) : (
+            'Enviar link'
+          )}
+        </button>
       </div>
-
-      <button
-        type="submit"
-        disabled={isPending}
-        aria-busy={isPending}
-        className="mt-6 w-full rounded-lg bg-primary py-2.5 font-heading font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
-      >
-        {isPending ? (
-          <span className="flex items-center justify-center gap-2">
-            <Loader2 size={16} className="animate-spin" />
-            Enviando...
-          </span>
-        ) : (
-          'Enviar link de recuperação'
-        )}
-      </button>
     </form>
   )
 }

@@ -4,13 +4,18 @@ import com.sabia.pedagogico.dto.request.EditarAtividadeRequest;
 import com.sabia.pedagogico.exception.ConflitoException;
 import com.sabia.pedagogico.mapper.AtividadeAvaliativaMapperImpl;
 import com.sabia.pedagogico.model.atividade.AtividadeAvaliativa;
+import com.sabia.pedagogico.model.atividade.Correcao;
+import com.sabia.pedagogico.model.atividade.SubmissaoAvaliativa;
 import com.sabia.pedagogico.model.turma.Turma;
+import com.sabia.pedagogico.model.turma.TurmaAluno;
 import com.sabia.pedagogico.repository.AtividadeAvaliativaRepository;
 import com.sabia.pedagogico.repository.SubmissaoAvaliativaRepository;
 import com.sabia.pedagogico.repository.TurmaAlunoRepository;
 import com.sabia.pedagogico.repository.TurmaRepository;
+import com.sabia.pedagogico.service.regras.RelatorioRules;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,9 +32,10 @@ class AtividadeAvaliativaServicePontuacaoTest {
 
     private final AtividadeAvaliativaRepository atividadeRepo = mock(AtividadeAvaliativaRepository.class);
     private final SubmissaoAvaliativaRepository submissaoRepo = mock(SubmissaoAvaliativaRepository.class);
+    private final TurmaAlunoRepository turmaAlunoRepo = mock(TurmaAlunoRepository.class);
     private final AtividadeAvaliativaService service = new AtividadeAvaliativaService(
-            atividadeRepo, mock(TurmaRepository.class), mock(TurmaAlunoRepository.class),
-            new AtividadeAvaliativaMapperImpl(), submissaoRepo, mock(CenarioRoboValidador.class));
+            atividadeRepo, mock(TurmaRepository.class), turmaAlunoRepo,
+            new AtividadeAvaliativaMapperImpl(), submissaoRepo, mock(CenarioRoboValidador.class), new RelatorioRules());
     private final Turma turma = new Turma();
     private final AtividadeAvaliativa atividade = atividade(10L);
 
@@ -86,13 +92,54 @@ class AtividadeAvaliativaServicePontuacaoTest {
         assertThat(resposta.possuiNotas()).isTrue();
     }
 
+    private SubmissaoAvaliativa submissao(String nota) {
+        var s = new SubmissaoAvaliativa();
+        s.setAtividade(atividade);
+        if (nota != null) {
+            s.setCorrecao(Correcao.builder().nota(new BigDecimal(nota)).build());
+        }
+        return s;
+    }
+
+    private TurmaAluno matricula(Long alunoId) {
+        return TurmaAluno.builder().turma(turma).alunoId(alunoId).build();
+    }
+
     @Test
     void buscarInformaSeAtividadePossuiNotas() {
-        when(submissaoRepo.existeCorrecaoNaAtividade(10L)).thenReturn(true);
+        when(submissaoRepo.findByAtividade_IdIn(List.of(10L))).thenReturn(List.of(submissao("7")));
         assertThat(service.buscarParaProfessor(5L, 10L).possuiNotas()).isTrue();
 
-        when(submissaoRepo.existeCorrecaoNaAtividade(10L)).thenReturn(false);
+        when(submissaoRepo.findByAtividade_IdIn(List.of(10L))).thenReturn(List.of(submissao(null)));
         assertThat(service.buscarParaProfessor(5L, 10L).possuiNotas()).isFalse();
+    }
+
+    @Test
+    void buscarDetalheTrazMetricasDaTurma() {
+        turma.setNome("5º A");
+        when(turmaAlunoRepo.findByTurmaId(3L)).thenReturn(List.of(matricula(1L), matricula(2L), matricula(3L)));
+        when(submissaoRepo.findByAtividade_IdIn(List.of(10L)))
+                .thenReturn(List.of(submissao("8"), submissao("6.5"), submissao(null)));
+
+        var detalhe = service.buscarParaProfessor(5L, 10L);
+
+        assertThat(detalhe.turmaNome()).isEqualTo("5º A");
+        assertThat(detalhe.totalAlunos()).isEqualTo(3L);
+        assertThat(detalhe.totalEntregas()).isEqualTo(3L);
+        assertThat(detalhe.mediaTurma()).isEqualByComparingTo("7.25");
+    }
+
+    @Test
+    void buscarDetalheSemEntregasNemAlunos() {
+        when(turmaAlunoRepo.findByTurmaId(3L)).thenReturn(List.of());
+        when(submissaoRepo.findByAtividade_IdIn(List.of(10L))).thenReturn(List.of());
+
+        var detalhe = service.buscarParaProfessor(5L, 10L);
+
+        assertThat(detalhe.totalAlunos()).isZero();
+        assertThat(detalhe.totalEntregas()).isZero();
+        assertThat(detalhe.mediaTurma()).isNull();
+        assertThat(detalhe.possuiNotas()).isFalse();
     }
 
     @Test

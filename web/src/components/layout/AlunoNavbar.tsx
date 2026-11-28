@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BookOpen, Bell, KeyRound, LogOut, UserRound } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { buscarPerfil } from '@/services/auth'
-import { encerrarSessao } from '@/lib/auth-helpers'
+import { useLogout } from '@/hooks/useLogout'
 import { cn } from '@/lib/utils'
 import { fredoka } from '@/lib/fontesHome'
 import { AvatarCabecalhoAluno } from '@/components/layout/AvatarCabecalhoAluno'
@@ -27,10 +27,7 @@ export function AlunoNavbar() {
   // O avatar não vem no token. Mesma chave da tela de perfil, que atualiza este cache ao salvar.
   const { data: perfil } = useQuery({ queryKey: ['perfil'], queryFn: buscarPerfil, enabled: !!user })
 
-  const handleLogout = () => {
-    encerrarSessao()
-    window.location.href = '/'
-  }
+  const handleLogout = useLogout()
 
   return (
     <header className="sticky top-0 z-30 shrink-0 border-b-2 border-tinta bg-white/90 backdrop-blur">

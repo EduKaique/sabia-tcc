@@ -9,7 +9,8 @@ import { useRouter } from 'next/navigation'
 import { trocarSenha } from '@/services/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { mensagemErroTurma } from '@/hooks/useTurmas'
-import { encerrarSessao, redirecionarPorPerfil, salvarToken } from '@/lib/auth-helpers'
+import { redirecionarPorPerfil, salvarToken } from '@/lib/auth-helpers'
+import { useLogout } from '@/hooks/useLogout'
 import { cn } from '@/lib/utils'
 import { fredoka } from '@/lib/fontesHome'
 import { alertaErro, botaoPrincipal, botaoSecundario, textoApoio } from '@/lib/estilos'
@@ -48,10 +49,7 @@ export function TrocarSenhaForm() {
     },
   })
 
-  const sair = () => {
-    encerrarSessao()
-    window.location.href = '/'
-  }
+  const sair = useLogout()
 
   if (!hydrated || !token) return null
 

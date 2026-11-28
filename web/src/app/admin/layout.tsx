@@ -6,7 +6,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <AuthGuard allowedRoles={['ADMINISTRADOR']}>
       <div className="flex min-h-screen bg-background">
         <AdminSidebar />
-        <main className="flex-1 overflow-auto">{children}</main>
+        <main className="min-w-0 flex-1">{children}</main>
       </div>
     </AuthGuard>
   )

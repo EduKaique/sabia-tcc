@@ -8,9 +8,13 @@ interface Props {
 }
 
 export function AtividadeMetricasCards({ atividade, submissoes, onFiltrarPendentes }: Props) {
-  const { totalEntregas, totalAlunos, mediaTurma, pontuacaoMaxima } = atividade
-  const taxa = totalAlunos > 0 ? Math.round((totalEntregas / totalAlunos) * 100) : 0
-  const progressWidth = totalAlunos > 0 ? (totalEntregas / totalAlunos) * 100 : 0
+  const { mediaTurma, pontuacaoMaxima } = atividade
+  const totalEntregas = atividade.totalEntregas ?? 0
+  const totalAlunos = atividade.totalAlunos ?? 0
+  const proporcao = totalAlunos > 0 ? Math.min(1, totalEntregas / totalAlunos) : 0
+  const taxa = Math.round(proporcao * 100)
+  const progressWidth = proporcao * 100
+  const media = mediaTurma != null && Number.isFinite(Number(mediaTurma)) ? Number(mediaTurma) : null
   const pendentes = submissoes.filter((s) => s.status === 'PENDENTE').length
 
   return (
@@ -42,13 +46,10 @@ export function AtividadeMetricasCards({ atividade, submissoes, onFiltrarPendent
           <div className="bg-yellow-50 text-yellow-500 rounded-lg p-2">
             <Star size={20} />
           </div>
-          <span className="inline-flex items-center bg-green-100 text-green-700 rounded-full px-2 py-0.5 text-xs font-medium">
-            +0.5
-          </span>
         </div>
         <p className="text-sm text-muted-foreground mb-1">Média da Turma</p>
         <p className="text-2xl font-bold text-foreground">
-          {mediaTurma != null ? mediaTurma.toFixed(1) : '--'}{' '}
+          {media != null ? media.toFixed(1) : '--'}{' '}
           <span className="text-base font-normal text-muted-foreground">/ {pontuacaoMaxima}</span>
         </p>
       </div>
