@@ -1,10 +1,13 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { TrocaSenhaGuard } from '@/components/auth/TrocaSenhaGuard'
+import { AuthGuard } from '@/components/auth/AuthGuard'
 import { AlunoNavbar } from '@/components/layout/AlunoNavbar'
 import { cn } from '@/lib/utils'
 import { nunito } from '@/lib/fontesHome'
+
+// Fora do componente: referência estável para as dependências do efeito do AuthGuard.
+const ALUNO: ['ALUNO'] = ['ALUNO']
 
 export default function AlunoLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
@@ -12,16 +15,16 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
   // Editores (atividade e lição): tela cheia, sem navbar.
   if (pathname?.endsWith('/editor')) {
     return (
-      <TrocaSenhaGuard>
+      <AuthGuard allowedRoles={ALUNO}>
         <div className={cn(nunito.className, 'h-screen w-screen overflow-hidden flex flex-col bg-[#f6f9ff] text-tinta')}>
           {children}
         </div>
-      </TrocaSenhaGuard>
+      </AuthGuard>
     )
   }
 
   return (
-    <TrocaSenhaGuard>
+    <AuthGuard allowedRoles={ALUNO}>
       <div
         className={cn(
           nunito.className,
@@ -31,6 +34,6 @@ export default function AlunoLayout({ children }: { children: React.ReactNode })
         <AlunoNavbar />
         <main className="flex-1">{children}</main>
       </div>
-    </TrocaSenhaGuard>
+    </AuthGuard>
   )
 }

@@ -16,6 +16,7 @@ import com.sabia.pedagogico.repository.AtividadeAvaliativaRepository;
 import com.sabia.pedagogico.repository.SubmissaoAvaliativaRepository;
 import com.sabia.pedagogico.repository.TurmaAlunoRepository;
 import com.sabia.pedagogico.repository.TurmaRepository;
+import com.sabia.pedagogico.service.regras.RelatorioRules;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -38,7 +39,7 @@ class AtividadeAvaliativaServiceAlunoTest {
     private final SubmissaoAvaliativaRepository submissaoRepo = mock(SubmissaoAvaliativaRepository.class);
     private final AtividadeAvaliativaService service = new AtividadeAvaliativaService(
             atividadeRepo, mock(TurmaRepository.class), turmaAlunoRepo,
-            new AtividadeAvaliativaMapperImpl(), submissaoRepo, mock(CenarioRoboValidador.class));
+            new AtividadeAvaliativaMapperImpl(), submissaoRepo, mock(CenarioRoboValidador.class), new RelatorioRules());
     private final Turma turma = new Turma();
 
     AtividadeAvaliativaServiceAlunoTest() {

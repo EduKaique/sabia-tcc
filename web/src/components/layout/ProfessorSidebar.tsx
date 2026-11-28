@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { BarChart3, BookOpen, GraduationCap, KeyRound, LogOut, MapIcon, UserRound, Users } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { encerrarSessao } from '@/lib/auth-helpers'
+import { useLogout } from '@/hooks/useLogout'
 
 const navItems = [
   { href: '/professor/atividades', label: 'Atividades', icon: BookOpen },
@@ -16,19 +16,15 @@ const navItems = [
 
 export function ProfessorSidebar() {
   const pathname = usePathname()
-  const router = useRouter()
   const { user } = useAuth()
 
-  const handleLogout = () => {
-    encerrarSessao()
-    router.push('/')
-  }
+  const handleLogout = useLogout()
 
   const initial = user?.nome?.charAt(0).toUpperCase() ?? '?'
 
   return (
-    <aside className="flex flex-col w-56 min-h-screen bg-sidebar text-sidebar-foreground shrink-0 border-r border-sidebar-border">
-      <div className="px-4 py-5 border-b border-sidebar-border">
+    <aside className="sticky top-0 flex flex-col w-56 h-dvh bg-sidebar text-sidebar-foreground shrink-0 border-r border-sidebar-border">
+      <div className="px-4 py-5 border-b border-sidebar-border shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-sidebar-primary rounded-lg flex items-center justify-center shrink-0">
             <BookOpen size={16} className="text-sidebar-primary-foreground" />
@@ -40,7 +36,7 @@ export function ProfessorSidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-1">
         {navItems.map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href)
           return (
@@ -59,7 +55,7 @@ export function ProfessorSidebar() {
         })}
       </nav>
 
-      <div className="px-3 py-3 border-t border-sidebar-border space-y-1">
+      <div className="px-3 py-3 border-t border-sidebar-border space-y-1 shrink-0">
         {/* <Link
           href="/professor/configuracoes"
           className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors"
@@ -90,7 +86,7 @@ export function ProfessorSidebar() {
         </button>
       </div>
 
-      <div className="px-4 py-4 border-t border-sidebar-border">
+      <div className="px-4 py-4 border-t border-sidebar-border shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-semibold shrink-0">
             {initial}

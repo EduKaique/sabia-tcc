@@ -9,6 +9,7 @@ import { useSubmissoes } from '@/hooks/useSubmissoes'
 import { AtividadeDetalhesHeader } from '@/components/professor/atividades/detalhes/AtividadeDetalhesHeader'
 import { AtividadeMetricasCards } from '@/components/professor/atividades/detalhes/AtividadeMetricasCards'
 import { SubmissoesTable } from '@/components/professor/atividades/detalhes/SubmissoesTable'
+import type { StatusSubmissao } from '@/types'
 
 function HeaderSkeleton() {
   return (
@@ -39,7 +40,7 @@ export default function AtividadeDetalhesPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = use(params)
-  const [filtroPendentes, setFiltroPendentes] = useState(false)
+  const [filtroStatus, setFiltroStatus] = useState<StatusSubmissao | null>(null)
 
   const { data: atividade, isLoading } = useAtividadeDetalhes(id)
   const { data: submissoesData } = useSubmissoes(id, 0)
@@ -70,14 +71,14 @@ export default function AtividadeDetalhesPage({
         <AtividadeMetricasCards
           atividade={atividade}
           submissoes={submissoesData?.content ?? []}
-          onFiltrarPendentes={() => setFiltroPendentes(true)}
+          onFiltrarPendentes={() => setFiltroStatus('PENDENTE')}
         />
       ) : null}
 
       <SubmissoesTable
         atividadeId={id}
-        filtroPendentes={filtroPendentes}
-        onFiltrarPendentes={() => setFiltroPendentes(true)}
+        filtroStatus={filtroStatus}
+        onFiltroStatusChange={setFiltroStatus}
       />
     </div>
   )

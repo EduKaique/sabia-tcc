@@ -1,31 +1,27 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
-import { ROTA_TROCAR_SENHA } from '@/lib/auth-helpers'
+import { encerrarSessao } from '@/lib/auth-helpers'
+import { HOME_POR_PERFIL, ROTA_TROCAR_SENHA, type Perfil } from '@/lib/sessaoToken'
 
-const homeByRole = {
-  ADMINISTRADOR: '/admin/professores',
-  PROFESSOR: '/professor/atividades',
-  ALUNO: '/aluno/aprender',
-} as const
-
-type Role = keyof typeof homeByRole
-
-// true só no cliente: evita decidir o redirecionamento no render do servidor.
 const subscribeNoop = () => () => {}
 
+/**
+ * Guarda do módulo: exige sessão válida (token não expirado), sem troca de senha pendente e com
+ * um dos perfis permitidos. O proxy já barra no servidor; esta é a mesma regra no cliente
+ * (cobre sessão encerrada em outra aba e token só no localStorage). O backend valida de novo.
+ */
 export function AuthGuard({
   children,
   allowedRoles,
 }: {
   children: React.ReactNode
-  allowedRoles: Role[]
+  allowedRoles: Perfil[]
 }) {
   const router = useRouter()
-  const pathname = usePathname()
-  const { user, token } = useAuth()
+  const { user } = useAuth()
   const hydrated = useSyncExternalStore(
     subscribeNoop,
     () => true,
@@ -35,22 +31,23 @@ export function AuthGuard({
   useEffect(() => {
     if (!hydrated) return
 
-    if (!token) {
-      router.replace(`/login?redirect=${encodeURIComponent(pathname)}`)
+    if (!user) {
+      encerrarSessao()
+      router.replace('/')
       return
     }
 
-    if (user?.trocaSenhaObrigatoria) {
+    if (user.trocaSenhaObrigatoria) {
       router.replace(ROTA_TROCAR_SENHA)
       return
     }
 
-    if (user && !allowedRoles.includes(user.role)) {
-      router.replace(homeByRole[user.role])
+    if (!allowedRoles.includes(user.role)) {
+      router.replace(HOME_POR_PERFIL[user.role])
     }
-  }, [allowedRoles, hydrated, pathname, router, token, user])
+  }, [allowedRoles, hydrated, router, user])
 
-  if (!hydrated || !token || !user || user.trocaSenhaObrigatoria || !allowedRoles.includes(user.role)) {
+  if (!hydrated || !user || user.trocaSenhaObrigatoria || !allowedRoles.includes(user.role)) {
     return null
   }
   return children

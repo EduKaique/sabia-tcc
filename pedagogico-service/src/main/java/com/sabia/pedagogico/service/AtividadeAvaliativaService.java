@@ -23,11 +23,13 @@ import com.sabia.pedagogico.repository.AtividadeAvaliativaRepository;
 import com.sabia.pedagogico.repository.SubmissaoAvaliativaRepository;
 import com.sabia.pedagogico.repository.TurmaAlunoRepository;
 import com.sabia.pedagogico.repository.TurmaRepository;
+import com.sabia.pedagogico.service.regras.RelatorioRules;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +49,7 @@ public class AtividadeAvaliativaService {
     private final AtividadeAvaliativaMapper atividadeAvaliativaMapper;
     private final SubmissaoAvaliativaRepository submissaoAvaliativaRepository;
     private final CenarioRoboValidador cenarioRoboValidador;
+    private final RelatorioRules relatorioRules;
 
     // --------- PROFESSOR ---------
 
@@ -99,7 +102,16 @@ public class AtividadeAvaliativaService {
     }
 
     public AtividadeAvaliativaProfessorResponse buscarParaProfessor(Long professorId, Long atividadeId) {
-        return toProfessorResponse(validarProprietario(professorId, atividadeId));
+        var atividade = validarProprietario(professorId, atividadeId);
+        var matriculas = turmaAlunoRepository.findByTurmaId(atividade.getTurma().getId());
+        var submissoes = submissaoAvaliativaRepository.findByAtividade_IdIn(List.of(atividade.getId()));
+        BigDecimal mediaTurma = relatorioRules.mediaNotas(submissoes);
+        return atividadeAvaliativaMapper.toProfessorDetalheResponse(
+                atividade,
+                mediaTurma != null,
+                relatorioRules.totalAlunos(matriculas),
+                submissoes.size(),
+                mediaTurma);
     }
 
     @Transactional

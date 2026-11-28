@@ -1,13 +1,13 @@
-import { TrocaSenhaGuard } from '@/components/auth/TrocaSenhaGuard'
+import { AuthGuard } from '@/components/auth/AuthGuard'
 import { ProfessorSidebar } from '@/components/layout/ProfessorSidebar'
 
 export default function ProfessorLayout({ children }: { children: React.ReactNode }) {
   return (
-    <TrocaSenhaGuard>
+    <AuthGuard allowedRoles={['PROFESSOR']}>
       <div className="flex min-h-screen bg-background">
         <ProfessorSidebar />
-        <main className="flex-1 overflow-auto">{children}</main>
+        <main className="min-w-0 flex-1">{children}</main>
       </div>
-    </TrocaSenhaGuard>
+    </AuthGuard>
   )
 }

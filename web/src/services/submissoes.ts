@@ -2,6 +2,7 @@ import api from '@/lib/pedagogicoApi'
 import type {
   CorrigirSubmissaoPayload,
   PageResponse,
+  StatusSubmissao,
   SubmissaoAvaliativa,
   SubmissaoItem,
   SubmissaoProfessorDetalhe,
@@ -21,10 +22,11 @@ export async function removerRelatorioIa(id: string): Promise<void> {
 export async function listarSubmissoes(
   atividadeId: string,
   page = 0,
+  status: StatusSubmissao | null = null,
 ): Promise<PageResponse<SubmissaoItem>> {
   const { data } = await api.get<PageResponse<SubmissaoItem>>(
     `/api/professor/atividades/${atividadeId}/submissoes`,
-    { params: { page } },
+    { params: { page, ...(status ? { status } : {}) } },
   )
   return data
 }

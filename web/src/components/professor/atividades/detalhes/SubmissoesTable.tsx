@@ -2,16 +2,25 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Search, SlidersHorizontal, File, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Search, SlidersHorizontal, File, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useSubmissoes } from '@/hooks/useSubmissoes'
 import type { StatusSubmissao } from '@/types'
+import { cn } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlunoAvatar } from './AlunoAvatar'
 import { SubmissaoStatusBadge } from './SubmissaoStatusBadge'
 
 const ACTION_STATUSES: StatusSubmissao[] = ['PENDENTE']
+
+const OPCOES_STATUS: Record<StatusSubmissao, { rotulo: string; vazio: string; sufixo: string }> = {
+  PENDENTE: { rotulo: 'Pendentes', vazio: 'Nenhuma submissão pendente.', sufixo: 'pendentes' },
+  CORRIGIDA: { rotulo: 'Corrigidas', vazio: 'Nenhuma submissão corrigida.', sufixo: 'corrigidas' },
+}
+
+const TODOS = 'TODOS'
 
 function formatDateTime(iso: string) {
   return new Intl.DateTimeFormat('pt-BR', {
@@ -25,26 +34,40 @@ function formatDateTime(iso: string) {
 
 interface Props {
   atividadeId: string
-  filtroPendentes: boolean
-  onFiltrarPendentes: () => void
+  filtroStatus: StatusSubmissao | null
+  onFiltroStatusChange: (status: StatusSubmissao | null) => void
 }
 
-export function SubmissoesTable({ atividadeId, filtroPendentes, onFiltrarPendentes }: Props) {
+export function SubmissoesTable({ atividadeId, filtroStatus, onFiltroStatusChange }: Props) {
   const [currentPage, setCurrentPage] = useState(0)
   const [buscaAluno, setBuscaAluno] = useState('')
 
-  const { data, isLoading } = useSubmissoes(atividadeId, currentPage)
+  const [filtroAnterior, setFiltroAnterior] = useState(filtroStatus)
+  if (filtroAnterior !== filtroStatus) {
+    setFiltroAnterior(filtroStatus)
+    setCurrentPage(0)
+  }
+
+  const { data, isLoading } = useSubmissoes(atividadeId, currentPage, filtroStatus)
 
   const content = data?.content ?? []
   const totalElements = data?.totalElements ?? 0
-  const totalPages = data?.totalPages ?? 1
+  const totalPages = Math.max(1, data?.totalPages ?? 1)
+  const opcaoAtiva = filtroStatus ? OPCOES_STATUS[filtroStatus] : null
+  const busca = buscaAluno.trim()
 
-  const filtradas = content
-    .filter((s) => (s.alunoNome ?? '').toLowerCase().includes(buscaAluno.toLowerCase()))
-    .filter((s) => !filtroPendentes || s.status === 'PENDENTE')
+  const filtradas = content.filter((s) =>
+    (s.alunoNome ?? '').toLowerCase().includes(busca.toLowerCase()),
+  )
 
   const startItem = currentPage * (data?.size ?? 5) + 1
   const endItem = Math.min(startItem + (data?.size ?? 5) - 1, totalElements)
+
+  const mensagemVazia = busca
+    ? `Nenhum aluno encontrado para "${busca}".`
+    : opcaoAtiva?.vazio ?? 'Nenhuma submissão ainda.'
+
+  const limparFiltro = () => onFiltroStatusChange(null)
 
   return (
     <div className="bg-card border border-border rounded-xl shadow-sm">
@@ -63,14 +86,41 @@ export function SubmissoesTable({ atividadeId, filtroPendentes, onFiltrarPendent
               className="pl-8 w-48"
             />
           </div>
-          <Button
-            variant={filtroPendentes ? 'default' : 'outline'}
-            size="icon"
-            onClick={onFiltrarPendentes}
-            title="Filtrar pendentes"
+          <Select
+            value={filtroStatus ?? TODOS}
+            onValueChange={(v) => onFiltroStatusChange(v === TODOS ? null : (v as StatusSubmissao))}
           >
-            <SlidersHorizontal size={16} />
-          </Button>
+            <SelectTrigger
+              aria-label="Filtrar submissões por status"
+              className={cn(
+                'border-border',
+                opcaoAtiva && 'border-primary/30 bg-primary/10 text-primary *:data-[slot=select-value]:font-medium',
+              )}
+            >
+              <SlidersHorizontal size={15} aria-hidden="true" />
+              <span className={opcaoAtiva ? 'text-primary/80' : 'text-muted-foreground'}>Status:</span>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="end">
+              <SelectItem value={TODOS}>Todos</SelectItem>
+              {(Object.keys(OPCOES_STATUS) as StatusSubmissao[]).map((status) => (
+                <SelectItem key={status} value={status}>
+                  {OPCOES_STATUS[status].rotulo}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {opcaoAtiva && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={limparFiltro}
+              aria-label={`Limpar filtro de status (${opcaoAtiva.rotulo})`}
+            >
+              <X size={14} aria-hidden="true" />
+              Limpar
+            </Button>
+          )}
         </div>
       </div>
 
@@ -119,6 +169,21 @@ export function SubmissoesTable({ atividadeId, filtroPendentes, onFiltrarPendent
                     </td>
                   </tr>
                 ))
+              : filtradas.length === 0
+              ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-10 text-center">
+                      <p className="text-sm text-muted-foreground" role="status">
+                        {mensagemVazia}
+                      </p>
+                      {opcaoAtiva && (
+                        <Button variant="outline" size="sm" className="mt-3" onClick={limparFiltro}>
+                          Limpar filtro
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                )
               : filtradas.map((s) => (
                   <tr key={s.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                     <td className="px-5 py-4">
@@ -176,7 +241,7 @@ export function SubmissoesTable({ atividadeId, filtroPendentes, onFiltrarPendent
       <div className="flex items-center justify-between px-5 py-4 border-t border-border">
         <p className="text-sm text-muted-foreground">
           {totalElements > 0
-            ? `Mostrando ${startItem}-${endItem} de ${totalElements} alunos`
+            ? `Mostrando ${startItem}-${endItem} de ${totalElements} submissões${opcaoAtiva ? ` ${opcaoAtiva.sufixo}` : ''}`
             : 'Sem resultados'}
         </p>
         <div className="flex items-center gap-1">
