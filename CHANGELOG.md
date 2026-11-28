@@ -7,16 +7,87 @@ e o projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-28
+
+Primeira release oficial, que encerra o ciclo de pré-releases: Sandbox do aluno, seed de demonstração,
+limpeza do modelo de dados e correções de sessão e do detalhe da atividade. Notas completas em
+[docs/release-notes/v1.0.0.md](docs/release-notes/v1.0.0.md).
+
 ### Adicionado
 
 #### Sandbox (aluno)
 
-- "Meus Projetos" (`/aluno/projetos`): galeria de projetos livres do aluno, com cards (nome, tipo e data da última edição), Abrir, Renomear no próprio card (Enter ou sair do campo confirmam, Esc cancela) e Excluir com confirmação; estado vazio com "Novo Projeto" e contador "X/10 projetos".
-- Novo Projeto em dois tipos: Blocos livres e Jogo do Robô (com os cenários prontos), aberto direto no editor.
-- Editor do Sandbox (`/aluno/projetos/{id}/editor`) com a interface das atividades, sem "Entregar" e sem limite de blocos; nome editável no cabeçalho, botão Salvar e auto-save com o indicador "Salvando..." / "Salvo".
-- "Continuar no Sandbox" na atividade corrigida (blocos livres e Jogo do Robô): cria a cópia "[Atividade] — cópia" com o projeto entregue (e o cenário, no robô) e abre o editor; a entrega original continua bloqueada.
-- API `/api/aluno/projetos` (listar, detalhar, criar, editar e excluir) e `POST /api/aluno/atividades/{id}/sandbox`. Os projetos são privados do aluno (de outro aluno respondem 404; professor e administrador não têm acesso), sem nota, sem entrega e sem validação no servidor.
-- Limites: 10 projetos por aluno (409 `SANDBOX_LIMITE_PROJETOS`) e 1 MB por projeto (400 `SANDBOX_PROJETO_GRANDE`). O corpo de erro do serviço pedagógico ganhou o campo opcional `codigo`.
+- "Meus Projetos" (`/aluno/projetos`): galeria de projetos livres do aluno, com cards (nome, tipo e data da última edição), Abrir, Renomear no próprio card (Enter ou sair do campo confirmam, Esc cancela) e Excluir com confirmação; estado vazio com "Novo Projeto" e contador "X/10 projetos" (#103).
+- Novo Projeto em dois tipos: Blocos livres e Jogo do Robô (com os cenários prontos), aberto direto no editor (#103).
+- Editor do Sandbox (`/aluno/projetos/{id}/editor`) com a interface das atividades, sem "Entregar" e sem limite de blocos; nome editável no cabeçalho, botão Salvar e auto-save com o indicador "Salvando..." / "Salvo" (#103).
+- "Continuar no Meus Projetos" na atividade corrigida (blocos livres e Jogo do Robô): cria a cópia "[Atividade] — cópia" com o projeto entregue (e o cenário, no robô) e abre o editor; a entrega original continua bloqueada (#103, #104).
+- API `/api/aluno/projetos` (listar, detalhar, criar, editar e excluir) e `POST /api/aluno/atividades/{id}/sandbox`, sem nota, sem entrega e sem validação no servidor (#103).
+- Limites: 10 projetos por aluno (409 `SANDBOX_LIMITE_PROJETOS`) e 1 MB por projeto (400 `SANDBOX_PROJETO_GRANDE`). O corpo de erro do serviço pedagógico ganhou o campo opcional `codigo` (#103).
+
+#### Professor
+
+- O detalhe da atividade (`GET /api/professor/atividades/{id}`) traz `turmaNome`, `totalAlunos`, `totalEntregas` e `mediaTurma` (média das notas corrigidas na escala da pontuação máxima) (#105).
+- Filtro por situação (Todos, Pendentes, Corrigidas) na tabela de submissões da atividade, aplicado no servidor com a paginação (#105).
+
+#### Lições
+
+- A página de imagem aceita data URI de imagem raster (png, jpeg, webp ou gif) em base64, até 20.000 caracteres, com prévia no editor; SVG não é aceito e o endereço `https` continua limitado a 500 caracteres (#104).
+
+#### Infra e deploy
+
+- Seed de demonstração (`SABIA_SEED_DEMO`, padrão `false` na aplicação e `true` no `docker-compose.yml` e no `docker-compose.prod.yml`): `seed-demo.sql` no auth-service (1 instituição, 2 professores e 6 alunos) e no serviço pedagógico (2 turmas, 4 atividades com entregas e correções, lição com os 4 tipos de página, progresso, projetos do Sandbox e cenários), carregado na subida em qualquer perfil, inclusive prod (#104).
+- O seed só insere (`INSERT ... ON CONFLICT DO NOTHING`), em ids a partir de 9.000.000, numa transação única; se falhar, faz rollback, registra `ERROR SEED_DEMO_FALHOU` e o serviço sobe normalmente (#104).
+- `database/seed-demo/` com o README da faixa de ids e o `remover-demo.sql`, não executado automaticamente (#104).
+- Scripts de migração da limpeza do modelo em `database/migrations/2026-11-limpeza-nivel1/`: `01-pre-deploy.sql`, `02-pos-deploy-imediato.sql` e `03-limpeza-colunas.sql`, idempotentes e executados à mão (#104).
+
+### Alterado
+
+#### Aluno, professor e administrador
+
+- O proxy do front barra `/professor`, `/aluno` e `/admin` conforme o perfil, a troca de senha pendente e a validade do token, antes de renderizar; cookie inválido ou expirado é apagado e `/login` leva a `/` (#105).
+- Os três módulos usam o `AuthGuard` com o perfil permitido, no lugar do `TrocaSenhaGuard`; sem sessão válida, a sessão é encerrada e o usuário volta para `/` (#105).
+- O cookie de sessão acompanha a expiração do JWT (sem `exp`, 1 dia) e é removido com os mesmos atributos com que foi criado (#105).
+- O logout apaga token e cookie, descarta o cache do React Query e recarrega em `/` com `replace` (#105).
+- A tela "Recuperar senha" usa o visual da página inicial e ganhou o botão "Voltar para o login" (#105).
+- A barra lateral do professor e do administrador fica fixa na tela, com rolagem própria (#105).
+- O botão da atividade corrigida passa a se chamar "Continuar no Meus Projetos" (#104).
+
+#### Modelo de dados
+
+- Removidos os campos sem uso: `Aluno.pontuacaoGeral`, `Professor.especialidade`, `Turma.instituicaoId`, `Licao.conteudo` e os campos de vídeo antigos, `Licao.codigo` e `Licao.ordem`, `ProgressoLicao.videoVisto`, `AtividadeAvaliativa.eGeradaIa` e `Correcao.relatorioIaJson` (#104).
+- Removidos o status de submissão `EM_CORRECAO` (e o campo `emCorrecao` do relatório de entregas) e o status de atividade do aluno `EM_ANDAMENTO` (#104).
+- Renomeados `dataEnvio` para `enviadaEm` na submissão e `avaliadaEm` para `corrigidaEm` na correção, mantendo as colunas no banco (#104).
+- O modo da atividade, da lição e do Sandbox passa a ser `ModoPratica` (`BLOCOS`, `JOGO_ROBO`); os projetos do Sandbox deixam de usar `BLOCOS_LIVRES` e `ROBO` (#104).
+- Renomeações internas no serviço pedagógico (`EstadoPublicacaoLicao`, `EventoConsumido`, `CenarioSalvo`, `ProjetoBlocos`), mantendo as tabelas e a sequence `projeto_scratch_seq` (#104).
+
+#### Autenticação e convites
+
+- A claim do JWT `mustChangePassword` passa a se chamar `trocaSenhaObrigatoria`; o gateway, o auth-service, o serviço pedagógico e o front ainda aceitam o nome antigo (#104).
+
+#### Infra e deploy
+
+- O reactor Maven da raiz volta a compilar o auth-service e o serviço pedagógico, e a documentação deixa de citar o monólito `api/` (#104).
+
+### Corrigido
+
+#### Professor
+
+- Os cards do detalhe da atividade (total de alunos, taxa de entrega e média da turma) não aparecem mais vazios, e o selo fixo "+0.5" da média foi removido (#105).
+- O filtro de pendentes da tabela de submissões deixa de filtrar só a página carregada (#105).
+
+#### Infra e deploy
+
+- O seed de demonstração com um script sem comandos não derruba mais a subida do auth-service e do serviço pedagógico (#104).
+
+### Segurança
+
+#### Sandbox (aluno)
+
+- Os projetos do Sandbox são privados do aluno: projeto de outro aluno responde 404, e professor e administrador não têm acesso à API (#103).
+
+#### Infra e deploy
+
+- O seed de demonstração não versiona senhas: só o hash BCrypt das contas fictícias está no repositório (#104).
 
 ## [0.4.0] - 2026-11-25
 
@@ -379,7 +450,8 @@ Primeira versão, publicada como **pré-release**. Notas completas em
 - Cookie de sessão com `secure` em HTTPS.
 - Em produção, apenas o Caddy publica portas; banco, serviços e documentação da API ficam inacessíveis de fora.
 
-[Unreleased]: https://github.com/EduKaique/sabia-tcc/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/EduKaique/sabia-tcc/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/EduKaique/sabia-tcc/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/EduKaique/sabia-tcc/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/EduKaique/sabia-tcc/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/EduKaique/sabia-tcc/compare/v0.2.0...v0.2.1
